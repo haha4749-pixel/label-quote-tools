@@ -4,7 +4,9 @@
 - 필수 id(입력칸·결과·버튼·견적표·광고 자리·관련 도구·면책) 존재, id 중복 없음
 - 외부 스크립트/스타일/이미지/iframe 없음(로컬 파일만), 인라인 script·이벤트 핸들러 없음
 - meta viewport / meta description / charset / title / lang="ko"
-- 광고 자리는 빈 placeholder(실제 AdSense 코드·게시자 ID 없음), 관련 도구 자리에 링크 없음
+- 광고 자리는 빈 placeholder(실제 AdSense 코드·게시자 ID 없음)
+- 관련 도구 칸은 트랙2 허브 위젯(data-related-tools, data-current) — 정적 링크 없음
+- 한 줄 복사 카드(탭마다, 인쇄 제외 영역 안), 텍스트 입력칸 enterkeyhint
 - 면책 문구에 '법적 자문' 아님·'참고용'·'식품 등의 표시기준'·'가상' 예시 안내
 - style.css 에 @media print 와 모바일 기준(min-width) 규칙, 외부 리소스 없음
 - JS 파일에 네트워크 호출(fetch/XMLHttpRequest/WebSocket/sendBeacon/외부 URL)·eval·innerHTML 없음
@@ -33,8 +35,12 @@ REQUIRED_IDS = [
     "q-client", "q-supplier", "q-contact", "q-date", "q-valid", "q-vatmode", "q-round", "q-note",
     "q-rows", "q-errors", "q-add", "q-sample", "q-clear", "q-csv", "q-print",
     "q-sheet", "qs-title", "qs-meta", "qs-korean", "qs-body", "qs-totals", "qs-note",
+    # 한 줄 복사 카드(0002)
+    "cc-label", "line-label", "copy-label", "cc-quote", "line-quote", "copy-quote",
 ]
-LOCAL_FILES = ["index.html", "label.js", "quote.js", "app.js", "style.css", "README.md", "run_tests.py", "verify.py"]
+LOCAL_FILES = ["index.html", "label.js", "quote.js", "app.js", "style.css", "README.md", "run_tests.py", "verify.py",
+               "related-tools.js", "related-tools.css"]
+WIDGET_JS = "related-tools.js"  # 트랙2 허브 integration/related-tools.js 사본(데이터에 공개 도구 주소가 있어 https 규칙만 제외)
 JS_FILES = ["label.js", "quote.js", "app.js"]
 
 
@@ -102,7 +108,9 @@ def main():
     check(re.search(r"<title>[^<]{10,}</title>", html) is not None, "title 없음")
 
     scripts = [a for t, a in p.tags if t == "script"]
-    check([s.get("src") for s in scripts] == ["label.js", "quote.js", "app.js"], "script 순서(label.js, quote.js → app.js) 잘못됨")
+    check([s.get("src") for s in scripts] == ["label.js", "quote.js", "app.js", WIDGET_JS], "script 순서(label.js, quote.js → app.js → related-tools.js) 잘못됨")
+    check("defer" in next((s for s in scripts if s.get("src") == WIDGET_JS), {}), "related-tools.js 는 defer")
+    check("related-tools.css" in [a.get("href") for t, a in p.tags if t == "link"], "related-tools.css 링크 없음")
     for s in scripts:
         src = s.get("src")
         check(src is not None, "인라인 script 금지(파일로 분리)")
@@ -130,8 +138,17 @@ def main():
     for bad in ("adsbygoogle", "ca-pub-", "pagead2.googlesyndication", "googletagmanager", "gtag(", "data-ad-client"):
         check(bad not in low, f"실제 광고/추적 코드 흔적: {bad}")
     m = re.search(r'<section[^>]*id="related-tools".*?</section>', html, re.S)
-    check(m is not None and m.group(0).count("data-related-placeholder") >= 2 and "href" not in m.group(0),
-          "관련 도구 placeholder 2개 이상·링크 없음")
+    check(m is not None and "data-related-tools" in m.group(0) and 'data-current="label-quote-tools"' in m.group(0)
+          and "href" not in m.group(0) and "no-print" in m.group(0), "관련 도구 칸: 위젯 속성·정적 링크 없음·인쇄 제외")
+
+    # 한 줄 복사 카드: 입력 영역(no-print) 안, 인쇄 대상(#lb-report, #q-sheet) 밖
+    for k, before in (("label", 'id="lb-report"'), ("quote", 'id="q-sheet"')):
+        pos = html.find('id="cc-%s"' % k)
+        check(0 < pos < html.find(before), f"#cc-{k}: 결과(인쇄 영역)보다 앞, 입력 영역 안에 있어야 함")
+        check(re.search(r'<div class="copy-card" id="cc-%s">\s*<p class="copy-line" id="line-%s"[^>]*></p>\s*<button type="button" class="btn-copy-line" id="copy-%s" data-copy-line="%s">' % (k, k, k, k), html) is not None,
+              f"#cc-{k}: 카드 구조")
+    texts = [a for t, a in p.tags if t == "input" and a.get("type") == "text"]
+    check(len(texts) >= 11 and all(a.get("enterkeyhint") in ("next", "done") for a in texts), "텍스트 입력칸 enterkeyhint 누락")
 
     # 면책
     dis = p.text_by_id.get("disclaimer", "")
@@ -150,12 +167,18 @@ def main():
     check(re.search(r"@import|url\(\s*['\"]?(https?:)?//", css) is None, "style.css 외부 리소스")
 
     # JS 네트워크·위험 패턴 금지
-    for f in JS_FILES:
+    for f in JS_FILES + [WIDGET_JS]:
         with open(os.path.join(ROOT, f), encoding="utf-8") as fh:
             src = fh.read()
         for pat in (r"\bfetch\s*\(", r"XMLHttpRequest", r"WebSocket", r"sendBeacon", r"https?://", r"\bimport\s*\(",
                     r"\beval\s*\(", r"new Function", r"innerHTML", r"outerHTML", r"document\.write", r"localStorage", r"document\.cookie"):
+            if f == WIDGET_JS and pat == r"https?://":
+                continue  # 위젯 데이터의 공개 도구 주소(링크 대상일 뿐 요청 아님)
             check(re.search(pat, src) is None, f"{f}: 금지 패턴 {pat}")
+    with open(os.path.join(ROOT, WIDGET_JS), encoding="utf-8") as fh:
+        wsrc = fh.read()
+    check("BEGIN GENERATED DATA" in wsrc and '"label-quote-tools"' in wsrc, "related-tools.js 가 허브 위젯 사본이 아님")
+    check(all(u.startswith("https://") for u in re.findall(r"https?://[^\s\"']+", wsrc)), "related-tools.js: https 아닌 주소")
 
     # 샘플 데이터: 실제처럼 보이는 전화번호·사업자번호·이메일 형식 금지(000-0000-0000 같은 자리표시만 허용)
     with open(os.path.join(ROOT, "quote.js"), encoding="utf-8") as fh:

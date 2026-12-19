@@ -182,7 +182,28 @@
     ]
   };
 
+  /**
+   * 한 줄 요약(거래처 메신저·사내 보고용). 계산된 품목이 없으면 ''.
+   * 예) "견적 ○○마트 구매팀 귀하 · 품목 3건 · 공급가액 1,234,000원 + 부가세 123,400원 = 합계 1,357,400원 · 견적일 2026-12-19 · 2027-01-18까지 유효"
+   */
+  function summaryLine(quote, meta) {
+    if (!quote || !quote.lines) return '';
+    var n = quote.lines.filter(function (r) { return r.ok; }).length;
+    if (!n) return '';
+    var m = meta || {};
+    var parts = [];
+    var client = m.client ? String(m.client).trim().replace(/\s+/g, ' ') : '';
+    parts.push(client ? '견적 ' + client + ' 귀하' : '견적');
+    parts.push('품목 ' + n + '건');
+    parts.push('공급가액 ' + formatWon(quote.supply) + '원' + (quote.exemptSupply ? '(면세 ' + formatWon(quote.exemptSupply) + '원 포함)' : '') +
+      ' + 부가세 ' + formatWon(quote.vat) + '원 = 합계 ' + formatWon(quote.total) + '원');
+    if (m.date) parts.push('견적일 ' + m.date);
+    if (m.validUntil) parts.push(m.validUntil + '까지 유효');
+    return parts.join(' · ');
+  }
+
   return {
+    summaryLine: summaryLine,
     TAX_TYPES: TAX_TYPES, ROUND_MODES: ROUND_MODES, VAT_MODES: VAT_MODES, QTY_SCALE: QTY_SCALE, PRICE_SCALE: PRICE_SCALE,
     parseDec: parseDec, calcLine: calcLine, calcQuote: calcQuote, formatWon: formatWon, formatNum: formatNum,
     koreanAmount: koreanAmount, csvCell: csvCell, csvRow: csvRow, toCSV: toCSV, SAMPLE: SAMPLE

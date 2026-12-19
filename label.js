@@ -239,7 +239,31 @@
     return lines.join('\n');
   }
 
+  /**
+   * 한 줄 요약(메신저·메일 보고용). 예)
+   * "[표시사항 점검] 새콤 오이피클: 누락·오류 2 · 확인 필요 1 · 참고 0 — 누락·오류: 식품유형, 보관방법 / 확인 필요: 내용량"
+   */
+  function summaryLine(result, input) {
+    if (!result || !result.counts) return '';
+    var x = input || {};
+    var name = x.productName ? String(x.productName).trim().replace(/\s+/g, ' ') : '(제품명 없음)';
+    var c = result.counts;
+    var line = '[표시사항 점검] ' + name + ': ' + (result.pass ? (c.warn ? '필수 항목 통과' : '누락 없음') : '누락·오류 있음') +
+      ' (누락·오류 ' + c.error + ' · 확인 필요 ' + c.warn + ' · 참고 ' + c.info + ')';
+    function labels(level) {
+      var seen = [];
+      (result.items || []).forEach(function (it) { if (it.level === level && seen.indexOf(it.label) < 0) seen.push(it.label); });
+      return seen;
+    }
+    var parts = [];
+    var e = labels('error'), w = labels('warn');
+    if (e.length) parts.push('누락·오류: ' + e.join(', '));
+    if (w.length) parts.push('확인 필요: ' + w.join(', '));
+    return parts.length ? line + ' — ' + parts.join(' / ') : line;
+  }
+
   return {
+    summaryLine: summaryLine,
     ALLERGENS: ALLERGENS, FUTURE_DATE: FUTURE_DATE, FIELD_LABELS: FIELD_LABELS, REQUIRED: REQUIRED, OPTIONAL: OPTIONAL,
     LEVEL_TEXT: LEVEL_TEXT, parseDate: parseDate, tokenize: tokenize, detectAllergens: detectAllergens,
     allergenLine: allergenLine, crossContactLine: crossContactLine, check: check, reportText: reportText

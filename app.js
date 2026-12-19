@@ -23,7 +23,8 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
   }
-  function copyText(text) {
+  function copyText(text, done) {
+    done = done || function (ok) { toast(ok ? '복사했습니다' : '복사하지 못했습니다. 직접 선택해 복사하세요'); };
     function fallback() {
       var ta = document.createElement('textarea');
       ta.value = text;
@@ -35,12 +36,85 @@
       var ok = false;
       try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
       document.body.removeChild(ta);
-      toast(ok ? '복사했습니다' : '복사하지 못했습니다. 직접 선택해 복사하세요');
+      done(ok);
     }
+    // 권한 창·백그라운드 탭에서 writeText 가 끝나지 않는 경우가 있어 1.5초 안에 답이 없으면 폴백으로 넘긴다
+    var settled = false;
+    function finish(ok) { if (settled) return; settled = true; clearTimeout(timer); done(ok); }
+    function fallbackOnce() { if (settled) return; settled = true; clearTimeout(timer); fallback(); }
+    var timer = null;
     if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(function () { toast('복사했습니다'); }, fallback);
+      timer = setTimeout(fallbackOnce, 1500);
+      navigator.clipboard.writeText(text).then(function () { finish(true); }, fallbackOnce);
     } else fallback();
   }
+
+  // ---------------------------------------------------------------- 한 줄 복사 카드
+  var lastLine = { label: '', quote: '' };
+  var EMPTY_LINE = { label: '항목을 입력하면 요약이 나옵니다', quote: '품목을 1개 이상 계산하면 요약이 나옵니다' };
+  function showLine(k, text) {
+    lastLine[k] = text || '';
+    var p = $('line-' + k), b = $('copy-' + k);
+    p.textContent = text || EMPTY_LINE[k];
+    p.classList.toggle('is-empty', !text);
+    b.disabled = !text;
+  }
+  function selectText(node) { // 복사가 막힌 브라우저: 길게 눌러 복사할 수 있게 문장을 선택해 둔다
+    try {
+      var range = document.createRange();
+      range.selectNodeContents(node);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } catch (e) { /* 무시 */ }
+  }
+  function copyLine(k) {
+    var text = lastLine[k];
+    var b = $('copy-' + k);
+    if (!text) return;
+    copyText(text, function (ok) {
+      if (!ok) { selectText($('line-' + k)); toast('복사하지 못했습니다. 선택된 문장을 길게 눌러 복사하세요'); return; }
+      b.textContent = '복사됨';
+      b.classList.add('copied');
+      toast('복사했습니다');
+      clearTimeout(b._t);
+      b._t = setTimeout(function () { b.textContent = '한 줄 복사'; b.classList.remove('copied'); }, 2000);
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy-line]'), function (b) {
+    b.addEventListener('click', function () { copyLine(b.getAttribute('data-copy-line')); });
+  });
+
+  // ---------------------------------------------------------------- 모바일 입력 편의
+  // Enter(키패드의 '다음') → 다음 입력칸. 견적 품목표 마지막 줄 단가에서 Enter 면 새 줄을 만들고 품명으로 이동.
+  function nextField(el) {
+    var scope = el.closest('[role=tabpanel]');
+    if (!scope) return null;
+    var list = Array.prototype.filter.call(scope.querySelectorAll('input[type=text], input[type=date], select'), function (x) {
+      return !x.disabled && x.offsetParent !== null;
+    });
+    var i = list.indexOf(el);
+    return i >= 0 && i < list.length - 1 ? list[i + 1] : null;
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    var el = e.target;
+    if (!el || el.tagName !== 'INPUT' || (el.type !== 'text' && el.type !== 'date')) return;
+    e.preventDefault();
+    var cell = el.getAttribute('data-row-key');
+    if (cell === 'price' && Number(el.getAttribute('data-row')) === rows.length - 1) {
+      rows.push(blankRow());
+      renderRows();
+      runQuote();
+      var first = $('q-rows').querySelector('input[data-row="' + (rows.length - 1) + '"][data-row-key="name"]');
+      if (first) first.focus();
+      return;
+    }
+    var n = cell ? $('q-rows').querySelector('input[data-row="' + el.getAttribute('data-row') + '"][data-row-key="' +
+      ROW_KEYS[ROW_KEYS.indexOf(cell) + 1] + '"]') : null;
+    n = n || nextField(el);
+    if (n) n.focus(); else el.blur();
+  });
 
   // ---------------------------------------------------------------- 탭
   function setTab(name) {
@@ -106,6 +180,8 @@
     lines.textContent = '';
     if (r.allergenLine) lines.appendChild(el('p', 'allergen-line', '알레르기 표시란 예시: ' + r.allergenLine));
     if (r.crossContactLine) lines.appendChild(el('p', 'cross-line', '혼입 주의 예시: ' + r.crossContactLine));
+    var touched = LB_TEXT.some(function (id) { return $(id).value.trim(); }) || input.allergens.length || input.noAllergen;
+    showLine('label', touched ? L.summaryLine(r, input) : '');
   }
   LB_TEXT.forEach(function (id) { $(id).addEventListener('input', runLabel); });
   ['lb-allergens', 'lb-cross'].forEach(function (id) { $(id).addEventListener('change', runLabel); });
@@ -135,6 +211,12 @@
 
   // ---------------------------------------------------------------- ② 납품 견적표
   var rows = [];
+  /** "1234567.5" → "1,234,567.5". 숫자 형식이 아니면 그대로 둔다(오류 표시는 calcQuote 가 함). */
+  function groupNum(v) {
+    var s = String(v == null ? '' : v).trim().replace(/,/g, '');
+    if (!/^\d+(\.\d*)?$/.test(s)) return String(v == null ? '' : v);
+    return Q.formatNum(s.replace(/^0+(?=\d)/, ''));
+  }
   var ROW_KEYS = ['name', 'spec', 'unit', 'qty', 'price'];
   function blankRow() { return { name: '', spec: '', unit: '', qty: '', price: '', tax: 'taxable' }; }
   function quoteOpt() { return { vatRate: 10, vatMode: $('q-vatmode').value, vatRound: $('q-round').value }; }
@@ -150,7 +232,19 @@
         inp.type = 'text';
         inp.value = r[k];
         inp.setAttribute('aria-label', { name: '품명', spec: '규격', unit: '단위', qty: '수량', price: '단가' }[k] + ' ' + (i + 1));
-        if (k === 'qty' || k === 'price') { inp.inputMode = 'decimal'; inp.className = 'num'; }
+        inp.setAttribute('autocomplete', 'off');
+        inp.setAttribute('enterkeyhint', 'next');
+        inp.setAttribute('data-row', String(i));
+        inp.setAttribute('data-row-key', k);
+        if (k === 'qty' || k === 'price') {
+          inp.inputMode = 'decimal';
+          inp.className = 'num';
+          // 입력을 마치면 천단위 콤마로 정리(1234567 → 1,234,567). 계산은 parseDec 가 콤마를 무시하므로 같다.
+          inp.addEventListener('blur', function () {
+            var g = groupNum(inp.value);
+            if (g !== inp.value) { inp.value = g; rows[i][k] = g; }
+          });
+        }
         inp.addEventListener('input', function () { rows[i][k] = inp.value; runQuote(); });
         td.appendChild(inp);
         tr.appendChild(td);
@@ -239,6 +333,7 @@
       tt.appendChild(row);
     });
     $('qs-note').textContent = (meta.note ? '비고: ' + meta.note + ' · ' : '') + '단가는 부가세 별도 금액입니다.';
+    showLine('quote', Q.summaryLine(q, meta));
   }
   ['q-client', 'q-supplier', 'q-contact', 'q-date', 'q-valid', 'q-note'].forEach(function (id) { $(id).addEventListener('input', runQuote); });
   ['q-vatmode', 'q-round'].forEach(function (id) { $(id).addEventListener('change', runQuote); });

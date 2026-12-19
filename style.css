@@ -82,6 +82,14 @@ td.num, .edit-table td.supply-cell { white-space: nowrap; }
 .toast.show { opacity: .92; }
 .print-only { display: none; }
 [hidden] { display: none !important; }
+/* 한 줄 복사 카드(0002) */
+.copy-card { margin: 10px 0 4px; display: flex; gap: 8px; align-items: stretch; background: #fff; border: 1px solid var(--brand); border-radius: 10px; padding: 8px; }
+.copy-line { flex: 1; margin: 0; font-size: .9rem; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; align-self: center; }
+.copy-line.is-empty { color: var(--muted); user-select: none; -webkit-user-select: none; }
+.btn-copy-line { flex: 0 0 auto; min-height: 44px; min-width: 88px; border-radius: 8px; border: 0; background: var(--brand); color: #fff; font-weight: 600; font-size: .9rem; padding: 8px 10px; cursor: pointer; }
+.btn-copy-line:disabled { background: #c9cfd6; cursor: not-allowed; }
+.btn-copy-line.copied { filter: brightness(.8); }
+
 @media (min-width: 640px) {
   .grid { grid-template-columns: 1fr 1fr; }
   .grid .wide { grid-column: 1 / -1; }

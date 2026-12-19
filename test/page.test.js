@@ -51,3 +51,41 @@ test('스크립트는 label.js, quote.js, app.js 순서', () => {
   const srcs = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(srcs, ['label.js', 'quote.js', 'app.js']);
 });
+
+test('0002 한 줄 복사 카드: 탭마다 카드, 클립보드 + 폴백 + 복사됨 표시, 인쇄 영역 밖', () => {
+  for (const k of ['label', 'quote']) assert.ok(ids.has('cc-' + k) && ids.has('line-' + k) && ids.has('copy-' + k), k);
+  assert.ok(html.indexOf('id="cc-label"') < html.indexOf('id="lb-report"'));
+  assert.ok(html.indexOf('id="cc-quote"') < html.indexOf('id="q-sheet"'));
+  assert.match(app, /navigator\.clipboard\.writeText\(text\)\.then\(function \(\) \{ finish\(true\); \}, fallbackOnce\)/);
+  assert.match(app, /setTimeout\(fallbackOnce, 1500\)/);
+  assert.match(app, /document\.execCommand\('copy'\)/);
+  assert.match(app, /b\.textContent = '복사됨'/);
+  assert.match(app, /showLine\('label', touched \? L\.summaryLine\(r, input\) : ''\)/);
+  assert.match(app, /showLine\('quote', Q\.summaryLine\(q, meta\)\)/);
+  assert.match(css, /\.copy-card \{/);
+});
+
+test('0002 모바일 입력: 품목표 수량·단가 decimal 키패드, enterkeyhint, 콤마 정리, Enter 로 다음 칸/새 줄', () => {
+  assert.match(app, /inp\.inputMode = 'decimal'/);
+  assert.match(app, /inp\.setAttribute\('enterkeyhint', 'next'\)/);
+  assert.match(app, /var g = groupNum\(inp\.value\)/);
+  assert.match(app, /e\.isComposing/);
+  assert.match(app, /cell === 'price' && Number\(el\.getAttribute\('data-row'\)\) === rows\.length - 1/);
+  for (const m of html.matchAll(/<input type="text" [^>]*>/g)) assert.match(m[0], /enterkeyhint="(next|done)"/);
+  // 콤마가 들어간 단가도 계산은 같다
+  const Q = require('../quote.js');
+  assert.equal(Q.calcQuote([{ qty: '1,200', price: '1,234.5', tax: 'taxable' }], {}).total,
+    Q.calcQuote([{ qty: '1200', price: '1234.5', tax: 'taxable' }], {}).total);
+});
+
+test('0002 관련 도구: 허브 위젯 칸(인쇄 제외), 3호 기준 항목 순서', () => {
+  const sec = html.match(/<section class="related no-print" id="related-tools"[\s\S]*?<\/section>/)[0];
+  assert.match(sec, /data-related-tools data-current="label-quote-tools"/);
+  assert.ok(!/href=/.test(sec));
+  assert.match(html, /<script src="related-tools\.js" defer><\/script>/);
+  const W = require('../related-tools.js');
+  const items = W.buildItems('label-quote-tools', { lang: 'ko' });
+  assert.deepEqual(items.map(i => i.id), ['import-margin-calc', 'segeumsem']);
+  assert.equal(items[0].href, null);
+  assert.match(items[1].href, /^https:\/\//);
+});

@@ -6,6 +6,7 @@
 <title>식품 표시사항 점검·납품 견적표 생성기</title>
 <meta name="description" content="식품 표시사항(제품명·식품유형·알레르기·소비기한·보관방법) 누락을 점검하고, B2B 납품단가표를 CSV와 인쇄용 견적표로 만드는 무료 도구. 브라우저 안에서만 계산합니다.">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="related-tools.css">
 </head>
 <body>
 <header class="site-header no-print">
@@ -29,10 +30,10 @@
       <p class="note">입력하는 동안 바로 점검합니다. 입력값은 이 브라우저 밖으로 보내지 않습니다.</p>
       <h3>필수 항목</h3>
       <div class="grid">
-        <label>제품명 <input type="text" id="lb-name" autocomplete="off" placeholder="예: 새콤 오이피클"></label>
-        <label>식품유형 <input type="text" id="lb-type" autocomplete="off" placeholder="예: 절임식품"></label>
-        <label>소비기한 <input type="text" id="lb-exp" autocomplete="off" placeholder="예: 2027.06.30까지"></label>
-        <label>보관방법 <input type="text" id="lb-storage" autocomplete="off" placeholder="예: 0~10℃ 냉장 보관"></label>
+        <label>제품명 <input type="text" id="lb-name" autocomplete="off" enterkeyhint="next" placeholder="예: 새콤 오이피클"></label>
+        <label>식품유형 <input type="text" id="lb-type" autocomplete="off" enterkeyhint="next" placeholder="예: 절임식품"></label>
+        <label>소비기한 <input type="text" id="lb-exp" autocomplete="off" enterkeyhint="next" placeholder="예: 2027.06.30까지"></label>
+        <label>보관방법 <input type="text" id="lb-storage" autocomplete="off" enterkeyhint="next" placeholder="예: 0~10℃ 냉장 보관"></label>
       </div>
       <fieldset class="allergen-box">
         <legend>알레르기 유발물질(원재료로 사용한 것 모두)</legend>
@@ -46,16 +47,20 @@
       </fieldset>
       <h3>기타 표시 항목</h3>
       <div class="grid">
-        <label>내용량 <input type="text" id="lb-net" autocomplete="off" placeholder="예: 500g"></label>
-        <label>제조일자(선택, 소비기한 비교용) <input type="text" id="lb-mfg" autocomplete="off" placeholder="예: 2026.12.19"></label>
+        <label>내용량 <input type="text" id="lb-net" autocomplete="off" enterkeyhint="next" placeholder="예: 500g"></label>
+        <label>제조일자(선택, 소비기한 비교용) <input type="text" id="lb-mfg" autocomplete="off" enterkeyhint="next" placeholder="예: 2026.12.19"></label>
         <label class="wide">원재료명 <textarea id="lb-ing" rows="3" placeholder="예: 오이(국산), 정제수, 설탕, 양조식초, 정제소금"></textarea></label>
-        <label class="wide">영업소 명칭(상호)·소재지 <input type="text" id="lb-maker" autocomplete="off" placeholder="예: 예시식품(주) ○○시 ○○로 00"></label>
+        <label class="wide">영업소 명칭(상호)·소재지 <input type="text" id="lb-maker" autocomplete="off" enterkeyhint="done" placeholder="예: 예시식품(주) ○○시 ○○로 00"></label>
       </div>
       <div class="actions">
         <button type="button" class="btn-ghost" id="lb-sample">예시 채우기</button>
         <button type="button" class="btn-ghost" id="lb-clear">모두 지우기</button>
         <button type="button" class="btn-primary" id="lb-copy">결과 복사</button>
         <button type="button" class="btn-primary" id="lb-print">결과 인쇄</button>
+      </div>
+      <div class="copy-card" id="cc-label">
+        <p class="copy-line" id="line-label" aria-live="polite"></p>
+        <button type="button" class="btn-copy-line" id="copy-label" data-copy-line="label">한 줄 복사</button>
       </div>
     </div>
     <div class="report" id="lb-report" aria-live="polite">
@@ -73,9 +78,9 @@
       <h2>B2B 납품단가표 · 견적표 생성기</h2>
       <p class="note">단가는 부가세 별도 공급가 기준입니다. 공급가액은 원 단위 반올림, 부가세는 아래 선택대로 계산합니다.</p>
       <div class="grid">
-        <label>수신(거래처) <input type="text" id="q-client" autocomplete="off" placeholder="예: ○○마트 구매팀"></label>
-        <label>공급자(상호) <input type="text" id="q-supplier" autocomplete="off" placeholder="예: 예시식품(주)"></label>
-        <label>담당·연락처 <input type="text" id="q-contact" autocomplete="off" placeholder="예: 영업팀 홍길동"></label>
+        <label>수신(거래처) <input type="text" id="q-client" autocomplete="off" enterkeyhint="next" placeholder="예: ○○마트 구매팀"></label>
+        <label>공급자(상호) <input type="text" id="q-supplier" autocomplete="off" enterkeyhint="next" placeholder="예: 예시식품(주)"></label>
+        <label>담당·연락처 <input type="text" id="q-contact" autocomplete="off" enterkeyhint="next" placeholder="예: 영업팀 홍길동"></label>
         <label>견적일 <input type="date" id="q-date"></label>
         <label>유효기간(까지) <input type="date" id="q-valid"></label>
         <label>부가세 계산 방식
@@ -91,7 +96,7 @@
             <option value="ceil">올림</option>
           </select>
         </label>
-        <label class="wide">비고 <input type="text" id="q-note" autocomplete="off" placeholder="예: 납품 조건, 결제 조건"></label>
+        <label class="wide">비고 <input type="text" id="q-note" autocomplete="off" enterkeyhint="done" placeholder="예: 납품 조건, 결제 조건"></label>
       </div>
       <div class="table-scroll">
         <table class="edit-table">
@@ -106,6 +111,10 @@
         <button type="button" class="btn-ghost" id="q-clear">모두 지우기</button>
         <button type="button" class="btn-primary" id="q-csv">CSV 내려받기</button>
         <button type="button" class="btn-primary wide-btn" id="q-print">견적표 인쇄</button>
+      </div>
+      <div class="copy-card" id="cc-quote">
+        <p class="copy-line" id="line-quote" aria-live="polite"></p>
+        <button type="button" class="btn-copy-line" id="copy-quote" data-copy-line="quote">한 줄 복사</button>
       </div>
     </div>
     <article class="sheet" id="q-sheet">
@@ -125,13 +134,10 @@
 
   <div class="ad-slot no-print" id="ad-bottom" data-ad-placeholder="bottom" aria-label="광고 영역"><span>광고 영역</span></div>
 
-  <section class="related no-print" id="related-tools">
+  <!-- 관련 도구: 트랙2 허브 위젯(related-tools.js). 배포 전 도구는 링크 없이 '배포 전'으로만 나온다 -->
+  <section class="related no-print" id="related-tools" data-related-tools data-current="label-quote-tools">
     <h2>관련 도구</h2>
-    <ul>
-      <li class="related-item" data-related-placeholder="1">수입 원가·마진·소비기한 계산기(준비 중)</li>
-      <li class="related-item" data-related-placeholder="2">원산지 표시 점검(준비 중)</li>
-      <li class="related-item" data-related-placeholder="3">거래명세서 양식(준비 중)</li>
-    </ul>
+    <ul></ul>
   </section>
 
   <section class="disclaimer no-print" id="disclaimer">
@@ -144,5 +150,6 @@
 <script src="label.js"></script>
 <script src="quote.js"></script>
 <script src="app.js"></script>
+<script src="related-tools.js" defer></script>
 </body>
 </html>
