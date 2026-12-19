@@ -31,9 +31,9 @@ test('quote.summaryLine: 품목 수·공급가액·부가세·합계·유효기�
     { name: '', qty: '', price: '', tax: 'taxable' }];
   const q = Q.calcQuote(lines, {});
   const s = Q.summaryLine(q, { client: ' 가나다마트(예시) ', date: '2026-12-19', validUntil: '2027-01-18' });
-  assert.equal(s, '견적 가나다마트(예시) 귀하 · 품목 2건 · 공급가액 17,500원(면세 7,500원 포함) + 부가세 1,000원 = 합계 18,500원 · 견적일 2026-12-19 · 2027-01-18까지 유효');
+  assert.equal(s, '견적 가나다마트(예시) 귀하 · 품목 2건(A 외 1건) · 공급가액 17,500원(면세 7,500원 포함) + 부가세 1,000원 = 합계 18,500원 · 견적일 2026-12-19 · 2027-01-18까지 유효');
   assert.equal(Q.summaryLine(Q.calcQuote([{ name: 'A', qty: '1', price: '100', tax: 'taxable' }], {}), {}),
-    '견적 · 품목 1건 · 공급가액 100원 + 부가세 10원 = 합계 110원');
+    '견적 · 품목 1건(A) · 공급가액 100원 + 부가세 10원 = 합계 110원');
 });
 
 test('quote.summaryLine: 계산된 품목이 없으면 빈 문자열, 합계는 calcQuote 와 일치(예시 데이터)', () => {

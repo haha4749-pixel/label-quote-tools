@@ -213,7 +213,7 @@
   var rows = [];
   /** "1234567.5" → "1,234,567.5". 숫자 형식이 아니면 그대로 둔다(오류 표시는 calcQuote 가 함). */
   function groupNum(v) {
-    var s = String(v == null ? '' : v).trim().replace(/,/g, '');
+    var s = Q.normalizeDec(v); // 0009: 전각 숫자·₩·원·공백도 정리해 콤마 형식으로 보여 줌
     if (!/^\d+(\.\d*)?$/.test(s)) return String(v == null ? '' : v);
     return Q.formatNum(s.replace(/^0+(?=\d)/, ''));
   }

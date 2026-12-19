@@ -132,3 +132,10 @@ node --test              # Node 단위 테스트만
 - `<meta name="format-detection" content="telephone=no">`: 휴대폰 브라우저가 결과 숫자를 전화번호 링크로 바꾸지 않게 합니다. twitter:card 줄은 그대로 한 줄(launch-switch 가 그 바로 뒤에 canonical·og:url 을 넣음).
 - 테크노트(technotehq.com) 실무 가이드 슬롯: `<!-- BEGIN:TECHNOTE … -->` ~ `<!-- END:TECHNOTE -->` 는 트랙2 허브 `technote.js` 로 만든 정적 블록입니다(직접 고치지 말고 허브에서 고친 뒤 복사, 허브 `node scripts/seo-preview.mjs --check` 가 바이트 대조).
   글 주소는 tech-note 저장소에 실제로 있는 글만, 쿼리(utm 등)·target 없음. 추적·광고 코드 0건.
+
+## 모바일 입력·한 줄 복사 보강 (3호 0009, 허브 0008 테크노트 동기화)
+
+- 견적표 수량·단가 칸이 모바일 키보드·붙여넣기 값도 받습니다: 전각 숫자(`１２，０００`), 공백(`8 500`), 앞의 `₩`·`￦`, 끝의 `원`(예: `₩ 12,000원` → 12,000). 칸을 벗어나면 콤마 형식으로 정리됩니다. 금액은 여전히 BigInt 로 정확히 계산하고, `만` 단위·다른 단위 글자는 받지 않습니다(정확한 금액만).
+- 견적 한 줄 요약에 첫 품목명을 붙였습니다: `품목 3건(새콤 오이피클 외 2건)`(이름이 길면 20자 + …). 메신저로 받은 사람이 어떤 견적인지 바로 압니다.
+- 화면 점검(test/mobile-copy.test.js): 텍스트 칸 autocomplete off·enterkeyhint, 견적표 수량·단가 inputMode decimal, type=number 없음.
+- 테크노트 슬롯에 12/19 발행 글 'PDF 병합·분할·텍스트 추출, OCR까지 실무에서 막히는 지점'을 더했습니다(허브 0008 technote.js 생성 블록).

@@ -2,6 +2,7 @@
  *
  * 금액 규칙(README와 동일):
  *  - 수량은 소수 셋째 자리, 단가는 소수 둘째 자리까지 받는다. 쉼표(1,200)는 허용.
+ *  - 0009: 모바일 키보드·붙여넣기 값도 받는다 — 전각 숫자(１２００)·전각 마침표/쉼표, 공백, 앞의 ₩·￦, 끝의 '원'(예: "₩ 12,000원" → 12000).
  *  - 공급가액 = 수량 × 단가 를 정수(BigInt)로 정확히 곱한 뒤 원 단위 반올림(0.5원 이상 올림).
  *  - 부가세(과세 품목만, 기본 10%) 원 미만 처리 기본값은 절사. 반올림·올림 선택 가능.
  *  - 부가세 계산 방식: 'total'(기본) = 과세 공급가액 합계 × 세율, 'line' = 품목별 부가세를 구해 합산.
@@ -19,9 +20,17 @@
   var ROUND_MODES = { floor: '절사', round: '반올림', ceil: '올림' };
   var VAT_MODES = { total: '합계 기준', line: '품목별 합산' };
 
+  /** 0009: 사람이 친 수량·단가 문자열 정리(숫자로 바꾸지는 않음). 전각 숫자·마침표·쉼표 → 반각, 공백·쉼표 제거, 앞 ₩·￦·끝 '원' 제거. */
+  function normalizeDec(raw) {
+    return String(raw == null ? '' : raw)
+      .replace(/[\uFF10-\uFF19]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFF10 + 48); })
+      .replace(/\uFF0E/g, '.').replace(/\uFF0C/g, ',')
+      .replace(/[\s,]/g, '').replace(/^[₩￦]+/, '').replace(/원$/, '');
+  }
+
   /** "1,234.5" → { ok, scaled: BigInt(값 × 10^scale), value: Number } */
   function parseDec(raw, scale) {
-    var s = String(raw == null ? '' : raw).trim().replace(/,/g, '');
+    var s = normalizeDec(raw);
     if (s === '') return { ok: false, reason: 'empty' };
     var m = s.match(/^(\d+)(?:\.(\d*))?$/);
     if (!m) return { ok: false, reason: /^-/.test(s) ? 'negative' : 'format' };
@@ -65,7 +74,7 @@
     var supplyBig = divRound(q.scaled * p.scaled, BigInt(Math.pow(10, QTY_SCALE + PRICE_SCALE)), 'round');
     var vatBig = tax === 'taxable' ? vatOf(supplyBig, rate, mode) : 0n;
     return {
-      ok: true, errors: [], tax: tax, qty: q.value, price: p.value,
+      ok: true, errors: [], name: String(l.name).trim().replace(/\s+/g, ' '), tax: tax, qty: q.value, price: p.value,
       supply: Number(supplyBig), vat: Number(vatBig), total: Number(supplyBig + vatBig), _supplyBig: supplyBig, _vatBig: vatBig
     };
   }
@@ -194,7 +203,10 @@
     var parts = [];
     var client = m.client ? String(m.client).trim().replace(/\s+/g, ' ') : '';
     parts.push(client ? '견적 ' + client + ' 귀하' : '견적');
-    parts.push('품목 ' + n + '건');
+    // 0009: 받는 사람이 어떤 견적인지 바로 알게 첫 품목명을 붙인다. 예) "품목 3건(새콤 오이피클 외 2건)"
+    var first = quote.lines.filter(function (r) { return r.ok; })[0];
+    var fname = first && first.name ? (first.name.length > 20 ? first.name.slice(0, 20) + '…' : first.name) : '';
+    parts.push('품목 ' + n + '건' + (fname ? '(' + fname + (n > 1 ? ' 외 ' + (n - 1) + '건' : '') + ')' : ''));
     parts.push('공급가액 ' + formatWon(quote.supply) + '원' + (quote.exemptSupply ? '(면세 ' + formatWon(quote.exemptSupply) + '원 포함)' : '') +
       ' + 부가세 ' + formatWon(quote.vat) + '원 = 합계 ' + formatWon(quote.total) + '원');
     if (m.date) parts.push('견적일 ' + m.date);
@@ -205,7 +217,7 @@
   return {
     summaryLine: summaryLine,
     TAX_TYPES: TAX_TYPES, ROUND_MODES: ROUND_MODES, VAT_MODES: VAT_MODES, QTY_SCALE: QTY_SCALE, PRICE_SCALE: PRICE_SCALE,
-    parseDec: parseDec, calcLine: calcLine, calcQuote: calcQuote, formatWon: formatWon, formatNum: formatNum,
+    normalizeDec: normalizeDec, parseDec: parseDec, calcLine: calcLine, calcQuote: calcQuote, formatWon: formatWon, formatNum: formatNum,
     koreanAmount: koreanAmount, csvCell: csvCell, csvRow: csvRow, toCSV: toCSV, SAMPLE: SAMPLE
   };
 });
