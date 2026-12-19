@@ -65,7 +65,7 @@
 ```
 python run_tests.py      # 전부 실행, 종료 코드 0 = 통과
 python verify.py         # 정적 검증만
-node --test test/        # Node 단위 테스트만
+node --test              # Node 단위 테스트만
 ```
 
 ## 면책

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """식품 표시사항 점검·납품 견적표 생성기 테스트 실행기 (파이썬 표준 라이브러리만 사용).
 
-1) node --test test/  : label.js·quote.js 단위 테스트 + 화면 연결 정합성 테스트
+1) node --test       : label.js·quote.js 단위 테스트 + 화면 연결 정합성 테스트 (Node 22+ 디렉터리 인자 거부 회피, 자동 탐색)
 2) 파이썬 독립 재계산 : 같은 입력을 파이썬(Decimal/datetime/csv)으로 따로 계산해 JS 결과와 대조
    - 견적 금액(공급가액 반올림, 부가세 절사/반올림/올림, 합계 기준/품목별) 무작위 600건
    - CSV 를 파이썬 csv 모듈로 다시 읽어 칸 값 대조(쉼표·따옴표·줄바꿈·수식 문자 포함)
@@ -31,7 +31,7 @@ def run_node_tests():
     if not node:
         print("[실패] node 를 찾을 수 없습니다 (Node 20 이상 필요)")
         return False, 0
-    proc = subprocess.run([node, "--test", "test/"], cwd=ROOT, capture_output=True,
+    proc = subprocess.run([node, "--test"], cwd=ROOT, capture_output=True,
                           text=True, encoding="utf-8", errors="replace")
     out = proc.stdout + proc.stderr
     m_pass = re.search(r"^ℹ pass (\d+)", out, re.M) or re.search(r"^# pass (\d+)", out, re.M)
