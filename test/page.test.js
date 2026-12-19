@@ -47,9 +47,9 @@ test('CSV 내려받기는 Blob(로컬)만 쓰고 네트워크 호출이 없다',
   assert.doesNotMatch(app, /fetch\(|XMLHttpRequest|https?:\/\//);
 });
 
-test('스크립트는 label.js, quote.js, app.js 순서', () => {
+test('스크립트는 label.js, quote.js, app.js, (0007) print-report.js 순서', () => {
   const srcs = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
-  assert.deepEqual(srcs, ['label.js', 'quote.js', 'app.js']);
+  assert.deepEqual(srcs, ['label.js', 'quote.js', 'app.js', 'print-report.js']);
 });
 
 test('0002 한 줄 복사 카드: 탭마다 카드, 클립보드 + 폴백 + 복사됨 표시, 인쇄 영역 밖', () => {

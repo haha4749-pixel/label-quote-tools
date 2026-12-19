@@ -39,11 +39,11 @@ REQUIRED_IDS = [
     # 한 줄 복사 카드(0002)
     "cc-label", "line-label", "copy-label", "cc-quote", "line-quote", "copy-quote",
 ]
-LOCAL_FILES = ["index.html", "label.js", "quote.js", "app.js", "style.css", "README.md", "run_tests.py", "verify.py",
+LOCAL_FILES = ["index.html", "label.js", "quote.js", "app.js", "style.css", "README.md", "run_tests.py", "verify.py", "print-report.js", "print-report.css",
                "related-tools.js", "related-tools.css",
                "privacy.html", "robots.txt", "ads.txt"]
 WIDGET_JS = "related-tools.js"  # 트랙2 허브 integration/related-tools.js 사본(데이터에 공개 도구 주소가 있어 https 규칙만 제외)
-JS_FILES = ["label.js", "quote.js", "app.js"]
+JS_FILES = ["label.js", "quote.js", "app.js", "print-report.js"]
 
 
 class Collector(HTMLParser):
@@ -110,7 +110,17 @@ def main():
     check(re.search(r"<title>[^<]{10,}</title>", html) is not None, "title 없음")
 
     scripts = [a for t, a in p.tags if t == "script"]
-    check([s.get("src") for s in scripts] == ["label.js", "quote.js", "app.js", WIDGET_JS], "script 순서(label.js, quote.js → app.js → related-tools.js) 잘못됨")
+    check([s.get("src") for s in scripts] == ["label.js", "quote.js", "app.js", "print-report.js", WIDGET_JS], "script 순서(label.js, quote.js → app.js → print-report.js → related-tools.js) 잘못됨")
+    # 0007 1장 보고서(인쇄·PDF)·보고용 텍스트
+    check(len(re.findall(r"data-print-report", html)) == 1 and 'id="report-bar"' in html, "0007: 보고서 칸(#report-bar[data-print-report]) 1개 없음")
+    check('<link rel="stylesheet" href="print-report.css">' in html, "0007: print-report.css 링크 없음")
+    prcss = open(os.path.join(ROOT, "print-report.css"), encoding="utf-8").read()
+    check("@media print" in prcss and "@page { size: A4 portrait; margin: 12mm; }" in prcss and re.search(r"@import|url\(", prcss) is None,
+          "0007: print-report.css 에 A4 1장 인쇄 규칙이 없거나 외부 리소스가 있음")
+    prjs = open(os.path.join(ROOT, "print-report.js"), encoding="utf-8").read()
+    check("innerHTML" not in prjs and "VERSION = '0007'" in prjs, "0007: print-report.js 는 innerHTML 없이 DOM 으로만 그림")
+    check('data-sheet="off"' in html, "0007: 3호는 자체 인쇄 양식(결과 인쇄·견적표)을 쓰므로 보고서 시트 off")
+
     check("defer" in next((s for s in scripts if s.get("src") == WIDGET_JS), {}), "related-tools.js 는 defer")
     check("related-tools.css" in [a.get("href") for t, a in p.tags if t == "link"], "related-tools.css 링크 없음")
     for s in scripts:

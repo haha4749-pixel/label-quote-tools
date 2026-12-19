@@ -14,6 +14,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="related-tools.css">
+<link rel="stylesheet" href="print-report.css">
 </head>
 <body>
 <header class="site-header no-print">
@@ -105,7 +106,7 @@
         </label>
         <label class="wide">비고 <input type="text" id="q-note" autocomplete="off" enterkeyhint="done" placeholder="예: 납품 조건, 결제 조건"></label>
       </div>
-      <div class="table-scroll">
+      <div class="table-scroll" data-report-skip>
         <table class="edit-table">
           <thead><tr><th>품명</th><th>규격</th><th>단위</th><th>수량</th><th>단가(원)</th><th>과세</th><th>공급가액</th><th></th></tr></thead>
           <tbody id="q-rows"></tbody>
@@ -126,7 +127,7 @@
     </div>
     <article class="sheet" id="q-sheet">
       <h2 class="sheet-title" id="qs-title">견 적 서</h2>
-      <div class="sheet-meta" id="qs-meta"></div>
+      <div class="sheet-meta" id="qs-meta" data-report-skip></div>
       <p class="sheet-amount" id="qs-korean"></p>
       <div class="table-scroll">
         <table class="sheet-table">
@@ -138,6 +139,9 @@
       <p class="note" id="qs-note"></p>
     </article>
   </section>
+
+  <!-- 보고용 텍스트(인쇄는 각 탭의 결과 인쇄·견적표 인쇄 양식 그대로): print-report.js 가 버튼·미리보기를 채운다. 입력값은 저장·전송하지 않음 -->
+  <div class="report-bar no-print" id="report-bar" data-print-report data-scope=".panel" data-results=".report,.sheet" data-sheet="off"></div>
 
   <div class="ad-slot no-print" id="ad-bottom" data-ad-placeholder="bottom" aria-label="광고 영역"><span>광고 영역</span></div>
 
@@ -164,6 +168,7 @@
 <script src="label.js"></script>
 <script src="quote.js"></script>
 <script src="app.js"></script>
+<script src="print-report.js"></script>
 <script src="related-tools.js" defer></script>
 </body>
 </html>
