@@ -84,18 +84,19 @@ test('0002 관련 도구: 허브 위젯 칸(인쇄 제외), 3호 기준 항목 �
   assert.ok(!/href=/.test(sec));
   assert.match(html, /<script src="related-tools\.js" defer><\/script>/);
   const W = require('../related-tools.js');
-  const items = W.buildItems('label-quote-tools', { lang: 'ko' });
+  const items = W.buildItems('label-quote-tools', { lang: 'ko' }).filter(i => !i.hub); // 0006: 허브 주소가 정해지면 끝에 붙는 허브 줄 제외
+  const liveHref = id => { const t = W.DATA.tools.find(x => x.id === id); return t.status === 'live' ? t.url : null; }; // 배포 전이면 null
   assert.deepEqual(items.map(i => i.id), ['import-margin-calc', 'segeumsem', 'food-cost-calc', 'delivery-margin-calc']); // 허브 0004(1~5호)
-  assert.equal(items[0].href, null);
+  assert.equal(items[0].href, liveHref(items[0].id));
   assert.match(items[1].href, /^https:\/\//);
-  assert.equal(items[2].href, null);
-  assert.equal(items[3].href, null);
+  assert.equal(items[2].href, liveHref(items[2].id));
+  assert.equal(items[3].href, liveHref(items[3].id));
 });
 
 test('0003 위젯 = 허브 0004 사본: 1~5호, 허브 url 빈 값, 세금셈만 공개', () => {
   const W = require('../related-tools.js');
-  assert.equal(W.DATA.hub.url, null);
+  assert.ok(W.DATA.hub.url === null || W.DATA.hub.url.startsWith('https://')); // 0006: 공개 뒤에는 허브 주소
   assert.deepEqual(W.DATA.tools.map(t => t.no + ':' + t.id), ['1:segeumsem', '2:import-margin-calc', '3:label-quote-tools', '4:food-cost-calc', '5:delivery-margin-calc']);
-  for (const t of W.DATA.tools.filter(t => t.id !== 'segeumsem')) { assert.equal(t.status, 'predeploy'); assert.equal(t.url, null); }
+  for (const t of W.DATA.tools.filter(t => t.id !== 'segeumsem')) { if (t.status === 'predeploy') assert.equal(t.url, null); else { assert.equal(t.status, 'live'); assert.match(t.url, /^https:\/\//); } }
   assert.equal(W.DATA.tools.find(t => t.id === 'segeumsem').status, 'live');
 });
