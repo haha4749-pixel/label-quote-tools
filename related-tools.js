@@ -42,7 +42,8 @@
         "url": "https://haha4749-pixel.github.io/segeumsem/",
         "related": [
           "import-margin-calc",
-          "label-quote-tools"
+          "label-quote-tools",
+          "delivery-margin-calc"
         ]
       },
       {
@@ -56,7 +57,8 @@
         "url": null,
         "related": [
           "label-quote-tools",
-          "segeumsem"
+          "segeumsem",
+          "food-cost-calc"
         ]
       },
       {
@@ -70,7 +72,39 @@
         "url": null,
         "related": [
           "import-margin-calc",
-          "segeumsem"
+          "segeumsem",
+          "food-cost-calc"
+        ]
+      },
+      {
+        "id": "food-cost-calc",
+        "no": 4,
+        "name": "식품 원가·배합비·납품단가 역산 계산기",
+        "nameEn": "Food cost, recipe and wholesale price calculator",
+        "tagline": "원재료 로스율까지 넣고 개당 원가·납품단가를 한 번에",
+        "taglineEn": "Unit cost with trim and process loss, then a target-margin wholesale price",
+        "status": "predeploy",
+        "url": null,
+        "related": [
+          "import-margin-calc",
+          "label-quote-tools",
+          "segeumsem",
+          "delivery-margin-calc"
+        ]
+      },
+      {
+        "id": "delivery-margin-calc",
+        "no": 5,
+        "name": "배달앱 수수료 실수령 마진 계산기",
+        "nameEn": "Delivery app fee and real take-home margin calculator",
+        "tagline": "배달앱·카드수수료·부가세까지 빼고 1건에 남는 돈",
+        "taglineEn": "Per-order profit after delivery app fees, card fees and VAT",
+        "status": "predeploy",
+        "url": null,
+        "related": [
+          "food-cost-calc",
+          "segeumsem",
+          "import-margin-calc"
         ]
       }
     ]

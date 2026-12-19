@@ -178,6 +178,8 @@ def main():
     with open(os.path.join(ROOT, WIDGET_JS), encoding="utf-8") as fh:
         wsrc = fh.read()
     check("BEGIN GENERATED DATA" in wsrc and '"label-quote-tools"' in wsrc, "related-tools.js 가 허브 위젯 사본이 아님")
+    check('"food-cost-calc"' in wsrc and '"delivery-margin-calc"' in wsrc and re.search(r'"hub": \{[^}]*"url": null', wsrc) is not None,
+          "related-tools.js 가 1~5호를 포함한 허브 0004 사본이 아니거나 hub.url 이 빈 값이 아님")
     check(all(u.startswith("https://") for u in re.findall(r"https?://[^\s\"']+", wsrc)), "related-tools.js: https 아닌 주소")
 
     # 샘플 데이터: 실제처럼 보이는 전화번호·사업자번호·이메일 형식 금지(000-0000-0000 같은 자리표시만 허용)
