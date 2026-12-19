@@ -57,10 +57,11 @@ table { border-collapse: collapse; width: 100%; font-size: .88rem; }
 th, td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: middle; }
 th { background: var(--bg); font-weight: 600; white-space: nowrap; }
 .edit-table { min-width: 720px; }
-.edit-table input, .edit-table select { min-height: 40px; padding: 6px 8px; }
+/* 트랙2 0013(0012 협의 ②): 견적 표 입력칸·과세 구분 select 40px → 44px (여백 6px → 8px, 알레르기 체크 칩 40px 은 그대로) */
+.edit-table input, .edit-table select { min-height: 44px; padding: 8px; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 td.num, .edit-table td.supply-cell { white-space: nowrap; }
-.btn-del { min-height: 40px; border: 1px solid var(--line); background: #fff; color: var(--neg); border-radius: 8px; padding: 4px 8px; cursor: pointer; }
+.btn-del { min-height: 44px; border: 1px solid var(--line); background: #fff; color: var(--neg); border-radius: 8px; padding: 4px 8px; cursor: pointer; }
 .q-errors p { margin: 6px 0 0; color: var(--neg); font-size: .85rem; }
 .sheet { margin-top: 16px; border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: #fff; }
 .sheet-title { text-align: center; font-size: 1.4rem; letter-spacing: .3em; margin: 4px 0 12px; }
