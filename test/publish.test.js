@@ -87,9 +87,10 @@ test('privacy.html: 9개 항목·수집 없음·쿠키 없음·광고 도입 전
   assert.match(privacy, /<link rel="stylesheet" href="style\.css">/);
 });
 
-test('3호: 하단 안내는 인쇄에서 빠지고(no-print), 링크는 privacy.html·#disclaimer 2개뿐', () => {
+test('3호: 하단 안내는 인쇄에서 빠지고(no-print), 링크는 privacy.html·#disclaimer 2개뿐(0009 테크노트 슬롯 글 링크는 test/seo.test.js 가 따로 검사)', () => {
   assert.match(html, /<footer class="site-footer no-print" id="site-footer">/);
-  const hrefs = [...html.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]).sort();
+  const noSlot = html.replace(/<!-- BEGIN:TECHNOTE [^>]*-->[\s\S]*?<!-- END:TECHNOTE -->/, '');
+  const hrefs = [...noSlot.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]).sort();
   assert.deepEqual(hrefs, ['#disclaimer', 'privacy.html']);
   assert.match(privacy, /CSV 저장 파일과 인쇄용 견적표/);
 });
